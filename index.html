@@ -155,7 +155,14 @@
   .stat{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:16px;padding:12px 6px}
   .stat b{display:block;font-size:19px;font-weight:800}
   .stat span{font-size:12px;color:var(--muted);font-weight:600}
-  .note{font-size:13px;color:var(--muted);margin:14px 0 18px}
+  -size:13px;color:var(--muted);margin:14px 0 18px} 
+  .rv{text-align:left;margin:22px 0 6px}
+  .rv h3{font-size:18px;margin:0 0 12px;font-weight:800}
+  .rvq{background:rgba(255,255,255,.06);border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  .rvq.ok{border-left-color:var(--ok)}
+  .rvq p{margin:0 0 8px;font-weight:700;line-height:1.4}
+  .rvq div{font-size:14px;line-height:1.5;color:var(--muted)}
+  .rvq .yes{color:var(--ok)} .rvq .no{color:var(--bad)}
   #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 
   .toast{position:fixed;left:50%;top:76px;transform:translate(-50%,-20px);opacity:0;pointer-events:none;z-index:60;
@@ -251,6 +258,7 @@
         <div class="stat"><b id="stWeek">-</b><span>Week</span></div>
       </div>
       <p class="note">Your result has been recorded. The next challenge opens next week.</p>
+      <div id="rv" class="rv hide"><h3>Check your answers</h3><div id="rvList"></div></div>
       <a id="shareBtn" class="btn wa" target="_blank" rel="noopener" style="text-decoration:none">Share on WhatsApp</a>
       <a class="btn ghost" href="https://gcation.vercel.app/" style="text-decoration:none">Back to G-CATION</a>
     </div>
@@ -459,6 +467,7 @@
       $('pctNum').textContent = '✓'; $('scoreLine').textContent = 'done';
       $('rTitle').textContent = 'Already submitted'; $('rRemark').textContent = note;
       $('stCorrect').textContent = '-'; $('shareBtn').classList.add('hide');
+      showReview(d.review);
       $('arc').style.strokeDashoffset = '0';
       return;
     }
@@ -482,6 +491,21 @@
   }
 
   // ---------- confetti ----------
+  function showReview(list) {
+    var box = $('rvList'); box.textContent = '';
+    if (!list || !list.length) { $('rv').classList.add('hide'); return; }
+    list.forEach(function (r, i) {
+      var c = document.createElement('div'); c.className = 'rvq' + (r.ok ? ' ok' : '');
+      var p = document.createElement('p'); p.textContent = (i + 1) + '. ' + r.q; c.appendChild(p);
+      var a = document.createElement('div');
+      var l1 = document.createElement('span'); l1.className = r.ok ? 'yes' : 'no';
+      l1.textContent = (r.ok ? '\u2713 Your answer: ' : '\u2717 Your answer: ') + (r.chosen || 'not answered');
+      a.appendChild(l1);
+      if (!r.ok) { a.appendChild(document.createElement('br')); var l2 = document.createElement('span'); l2.className = 'yes'; l2.textContent = 'Correct answer: ' + r.correct; a.appendChild(l2); }
+      c.appendChild(a); box.appendChild(c);
+    });
+    $('rv').classList.remove('hide');
+  }
   function confetti() {
     var cv = $('confetti'), ctx = cv.getContext('2d'), W, H;
     function size() { W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; } size();
