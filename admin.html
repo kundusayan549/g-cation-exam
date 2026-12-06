@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#12041f">
+<title>G-CATION Exam Admin</title>
+<style>
+  :root{--bg1:#12041f;--bg2:#1d0b36;--ink:#f6f1ff;--muted:#bfb2dc;--line:rgba(255,255,255,.14);
+    --violet2:#a78bfa;--ok:#34d399;--bad:#f87171;--warn:#fbbf24;--glass:rgba(255,255,255,.07);
+    --grad:linear-gradient(135deg,#7c3aed,#c026d3)}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);min-height:100vh;
+    background:linear-gradient(160deg,var(--bg1),var(--bg2) 60%,#3b1578) fixed}
+  .hide{display:none!important}
+  main{max-width:900px;margin:0 auto;padding:20px 16px 50px}
+  h1{font-size:1.35rem;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:.9rem;margin:0 0 18px}
+  .panel{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:18px}
+  input,select{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);font:inherit}
+  select option{color:#111}
+  button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 18px;color:#fff;background:var(--grad);cursor:pointer}
+  button.ghost{background:rgba(255,255,255,.1);border:1px solid var(--line)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .row>*{flex:1 1 150px}
+  .row>button{flex:0 0 auto}
+  .msg{margin-top:10px;color:var(--bad);font-size:.9rem;min-height:1.2em}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0}
+  .stat{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+  .stat b{display:block;font-size:1.5rem}
+  .stat span{color:var(--muted);font-size:.8rem}
+  .item{background:var(--glass);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden}
+  .head{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;width:100%;background:none;border:0;color:inherit;text-align:left;border-radius:0}
+  .rank{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;font-weight:800;font-size:.85rem;flex:none}
+  .item:nth-child(1) .rank{background:#f59e0b;color:#1a0b00}
+  .nm{flex:1;min-width:0}
+  .nm strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nm small{color:var(--muted)}
+  .sc{text-align:right;font-weight:800}
+  .sc small{display:block;color:var(--muted);font-weight:500}
+  .good{color:var(--ok)} .mid{color:var(--warn)} .low{color:var(--bad)}
+  .detail{padding:4px 14px 14px;border-top:1px solid var(--line)}
+  .q{padding:10px 0;border-bottom:1px dashed var(--line)}
+  .q:last-child{border:0}
+  .q p{margin:0 0 6px;font-weight:600}
+  .q div{font-size:.88rem;color:var(--muted)}
+  .tag{display:inline-block;font-size:.72rem;font-weight:800;padding:2px 8px;border-radius:999px;margin-right:6px}
+  .t-ok{background:rgba(52,211,153,.18);color:var(--ok)}
+  .t-bad{background:rgba(248,113,113,.18);color:var(--bad)}
+  .empty{text-align:center;color:var(--muted);padding:30px}
+</style>
+</head>
+<body>
+<main>
+  <h1>G-CATION Exam Admin</h1>
+  <p class="sub">Private page. Sob student er score aar kon question e ki answer dise ekhane dekha jabe.</p>
+
+  <section id="login" class="panel">
+    <label for="key" class="sub">Admin key (Google Sheet &rarr; Config tab &rarr; B4)</label>
+    <div class="row" style="margin-top:8px">
+      <input id="key" type="password" autocomplete="off" placeholder="Admin key">
+      <button id="go">Open</button>
+    </div>
+    <div class="msg" id="loginMsg"></div>
+  </section>
+
+  <section id="app" class="hide">
+    <div class="row">
+      <select id="week" aria-label="Week"></select>
+      <input id="search" placeholder="Search student name">
+      <button id="refresh" class="ghost">Refresh</button>
+      <button id="csv" class="ghost">Download CSV</button>
+      <button id="out" class="ghost">Log out</button>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div id="list"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var API_URL = 'PASTE_YOUR_WEB_APP_URL_HERE';
+  var $ = function (id) { return document.getElementById(id); };
+  var data = null, key = '';
+
+  function store(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  function fetchData(k) {
+    if (API_URL.indexOf('PASTE_') === 0) return Promise.reject(new Error('API URL not set in admin.html'));
+    return fetch(API_URL + '?action=admin&key=' + encodeURIComponent(k)).then(function (r) { return r.json(); })
+      .then(function (d) { if (d.error) throw new Error(d.error); return d; });
+  }
+
+  function open(k) {
+    $('loginMsg').textContent = 'Loading...';
+    fetchData(k).then(function (d) {
+      key = k; data = d; store('gc_admin', k);
+      $('login').classList.add('hide'); $('app').classList.remove('hide');
+      buildWeeks(); render();
+    }).catch(function (e) { $('loginMsg').textContent = e.message || 'Could not load.'; });
+  }
+
+  function buildWeeks() {
+    var cur = $('week').value, seen = {}, weeks = [];
+    data.results.forEach(function (r) { if (!seen[r.week]) { seen[r.week] = 1; weeks.push(r.week); } });
+    if (data.config && data.config.week && !seen[data.config.week]) weeks.unshift(data.config.week);
+    var sel = $('week'); sel.textContent = '';
+    weeks.forEach(function (w) { var o = el('option', '', w === data.config.week ? w + ' (active)' : w); o.value = w; sel.appendChild(o); });
+    sel.value = cur && seen[cur] ? cur : (data.config.week || weeks[0] || '');
+  }
+
+  function cls(p) { return p >= 70 ? 'good' : p >= 40 ? 'mid' : 'low'; }
+
+  function render() {
+    var w = $('week').value, term = $('search').value.trim().toLowerCase();
+    var all = data.results.filter(function (r) { return r.week === w; });
+    var stat = $('stats'); stat.textContent = '';
+    var n = all.length, avg = 0, best = 0;
+    all.forEach(function (r) { var p = parseInt(r.percent, 10) || 0; avg += p; if (p > best) best = p; });
+    avg = n ? Math.round(avg / n) : 0;
+    [['Students', n], ['Average', avg + '%'], ['Highest', best + '%']].forEach(function (s) {
+      var d = el('div', 'stat'); d.appendChild(el('b', '', String(s[1]))); d.appendChild(el('span', '', s[0])); stat.appendChild(d);
+    });
+
+    var rows = all.slice().sort(function (a, b) { return (b.score - a.score) || (a.secs - b.secs); })
+      .filter(function (r) { return !term || r.name.toLowerCase().indexOf(term) >= 0; });
+    var list = $('list'); list.textContent = '';
+    if (!rows.length) { list.appendChild(el('div', 'empty', n ? 'No match.' : 'Ekhono keu exam dey nai.')); return; }
+
+    rows.forEach(function (r, i) {
+      var p = parseInt(r.percent, 10) || 0;
+      var item = el('div', 'item');
+      var head = el('button', 'head'); head.type = 'button';
+      head.appendChild(el('span', 'rank', String(i + 1)));
+      var nm = el('span', 'nm'); nm.appendChild(el('strong', '', r.name)); nm.appendChild(el('small', '', r.time + ' \u00b7 ' + mmss(r.secs)));
+      head.appendChild(nm);
+      var sc = el('span', 'sc ' + cls(p), r.score + '/' + r.total); sc.appendChild(el('small', '', r.percent)); head.appendChild(sc);
+      var det = el('div', 'detail hide');
+      head.addEventListener('click', function () {
+        if (!det.childNodes.length) fill(det, r);
+        det.classList.toggle('hide');
+      });
+      item.appendChild(head); item.appendChild(det); list.appendChild(item);
+    });
+  }
+
+  function fill(box, r) {
+    var qs = data.answers.filter(function (a) { return a.key === r.key; }).sort(function (a, b) { return a.n - b.n; });
+    if (!qs.length) { box.appendChild(el('div', 'empty', 'Answer details nai (ager exam, details save hoyni).')); return; }
+    qs.forEach(function (a) {
+      var q = el('div', 'q');
+      q.appendChild(el('p', '', a.n + '. ' + a.q));
+      var d = el('div');
+      d.appendChild(el('span', 'tag ' + (a.ok ? 't-ok' : 't-bad'), a.ok ? 'Correct' : 'Wrong'));
+      d.appendChild(document.createTextNode('Student: ' + a.chosen + (a.ok ? '' : '   |   Correct: ' + a.correct)));
+      q.appendChild(d); box.appendChild(q);
+    });
+  }
+
+  function mmss(s) { s = Number(s) || 0; return Math.floor(s / 60) + 'm ' + (s % 60) + 's'; }
+
+  function csv() {
+    var w = $('week').value;
+    var lines = [['Rank', 'Name', 'Week', 'Score', 'Total', 'Percent', 'Seconds', 'Time']];
+    data.results.filter(function (r) { return r.week === w; })
+      .sort(function (a, b) { return (b.score - a.score) || (a.secs - b.secs); })
+      .forEach(function (r, i) { lines.push([i + 1, r.name, r.week, r.score, r.total, r.percent, r.secs, r.time]); });
+    var text = lines.map(function (l) {
+      return l.map(function (c) {
+        c = String(c); if (/^[=+\-@]/.test(c)) c = "'" + c;
+        return '"' + c.replace(/"/g, '""') + '"';
+      }).join(',');
+    }).join('\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+    a.download = 'gcation-' + w + '-results.csv'; a.click();
+  }
+
+  $('go').addEventListener('click', function () { open($('key').value.trim()); });
+  $('key').addEventListener('keydown', function (e) { if (e.key === 'Enter') open($('key').value.trim()); });
+  $('week').addEventListener('change', render);
+  $('search').addEventListener('input', render);
+  $('csv').addEventListener('click', csv);
+  $('refresh').addEventListener('click', function () {
+    fetchData(key).then(function (d) { data = d; buildWeeks(); render(); }).catch(function (e) { alert(e.message); });
+  });
+  $('out').addEventListener('click', function () { store('gc_admin', null); location.reload(); });
+
+  var saved = load('gc_admin'); if (saved) open(saved);
+})();
+</script>
+</body>
+</html>
