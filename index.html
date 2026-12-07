@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#12041f">
 <title>G-CATION Weekly Challenge</title>
+<script src="config.js"></script>
 <link rel="icon" href="https://gcation.vercel.app/assets/logo-mark.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -155,14 +156,20 @@
   .stat{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:16px;padding:12px 6px}
   .stat b{display:block;font-size:19px;font-weight:800}
   .stat span{font-size:12px;color:var(--muted);font-weight:600}
-  -size:13px;color:var(--muted);margin:14px 0 18px} 
-  .rv{text-align:left;margin:22px 0 6px}
-  .rv h3{font-size:18px;margin:0 0 12px;font-weight:800}
+  .note{font-size:13px;color:var(--muted);margin:14px 0 18px}
+  .rwho{font-size:14px;font-weight:700;color:var(--violet2);letter-spacing:.04em;margin:2px 0 4px}
+  .stat.rank{background:linear-gradient(135deg,rgba(251,191,36,.22),rgba(192,38,211,.18));border-color:rgba(251,191,36,.5)}
+  .stat.rank b{color:#fde68a}
+  .rv{text-align:left;margin:6px 0 14px}
+  .rv h3{font-size:18px;margin:0 0 4px;font-weight:800}
+  .rvsum{margin:0 0 12px;font-size:14px;color:var(--muted)}
   .rvq{background:rgba(255,255,255,.06);border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:14px;padding:12px 14px;margin-bottom:10px}
   .rvq.ok{border-left-color:var(--ok)}
   .rvq p{margin:0 0 8px;font-weight:700;line-height:1.4}
   .rvq div{font-size:14px;line-height:1.5;color:var(--muted)}
   .rvq .yes{color:var(--ok)} .rvq .no{color:var(--bad)}
+  .linkbtn{display:block;margin:16px auto 0;background:none;border:0;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
+  .certimg{display:block;width:100%;height:auto;border-radius:14px;margin:6px 0 18px;box-shadow:0 16px 40px -14px rgba(0,0,0,.7);background:#fff}
   #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 
   .toast{position:fixed;left:50%;top:76px;transform:translate(-50%,-20px);opacity:0;pointer-events:none;z-index:60;
@@ -250,17 +257,32 @@
         </svg>
         <div class="in"><div class="pct"><span id="pctNum">0</span><small>%</small></div><div class="sub" id="scoreLine"></div></div>
       </div>
+      <div class="rwho" id="rWho"></div>
       <div class="rtitle" id="rTitle"></div>
       <p class="lead" id="rRemark" style="margin:0 auto"></p>
       <div class="stats">
-        <div class="stat"><b id="stCorrect">-</b><span>Correct</span></div>
+        <div class="stat"><b id="stCorrect">-</b><span>Score</span></div>
+        <div class="stat rank"><b id="stRank">-</b><span id="stRankLbl">Rank</span></div>
         <div class="stat"><b id="stTime">-</b><span>Time taken</span></div>
-        <div class="stat"><b id="stWeek">-</b><span>Week</span></div>
       </div>
-      <p class="note">Your result has been recorded. The next challenge opens next week.</p>
-      <div id="rv" class="rv hide"><h3>Check your answers</h3><div id="rvList"></div></div>
-      <a id="shareBtn" class="btn wa" target="_blank" rel="noopener" style="text-decoration:none">Share on WhatsApp</a>
+      <p class="note">Your result has been recorded. Rank = highest marks first; if marks are equal, whoever finished first ranks higher.</p>
+      <button id="certBtn" class="btn primary shine" type="button">Get my certificate</button>
+      <button id="rvBtn" class="btn ghost" type="button">View my answers</button>
+      <div id="rv" class="rv hide"><h3>Your answers</h3><p class="rvsum" id="rvSum"></p><div id="rvList"></div></div>
       <a class="btn ghost" href="https://gcation.vercel.app/" style="text-decoration:none">Back to G-CATION</a>
+      <button id="otherBtn" class="linkbtn" type="button">Not you? Use a different name</button>
+    </div>
+  </section>
+
+  <!-- ===== CERTIFICATE ===== -->
+  <section id="cert" class="stage hide center">
+    <div class="panel">
+      <h2>Your certificate</h2>
+      <p class="lead" id="certMsg" style="margin:0 auto 14px"></p>
+      <img id="certImg" class="certimg" alt="Your G-CATION certificate">
+      <button id="certDl" class="btn primary" type="button">Download certificate</button>
+      <button id="certWa" class="btn wa" type="button">Send on WhatsApp</button>
+      <button id="certBack" class="btn ghost" type="button">Back to result</button>
     </div>
   </section>
 </main>
@@ -270,9 +292,8 @@
 
 <script>
 (function () {
-  // ====== PASTE your Google Apps Script Web app URL here (ends with /exec) ======
-  var API_URL = 'https://script.google.com/macros/s/AKfycbxzZWKAct-6-ghNrhq2hYsjcwE6h54t53GO0vJKII7nZwqAFsmOo4WAc5QVxNqMkMuRbw/exec';
-  // ===============================================================================
+  // The Apps Script URL lives in config.js (edit that file only)
+  var API_URL = window.GC_API_URL || 'PASTE_YOUR_WEB_APP_URL_HERE';
 
   var $ = function (id) { return document.getElementById(id); };
   var KEY = 'gc_exam_v2';
@@ -281,7 +302,7 @@
   var state = null, tick = null, submitting = false, toastT = null;
 
   function section(name) {
-    ['start', 'exam', 'review', 'result'].forEach(function (s) { $(s).classList.toggle('hide', s !== name); });
+    ['start', 'exam', 'review', 'result', 'cert'].forEach(function (s) { $(s).classList.toggle('hide', s !== name); });
     var inExam = name === 'exam' || name === 'review';
     $('bar').classList.toggle('hide', !inExam);
     $('timer').classList.toggle('hide', !inExam);
@@ -299,20 +320,21 @@
 
   // ---------- start screen info ----------
   function loadMeta() {
-    if (API_URL.indexOf('PASTE_') === 0) return;
-    api(API_URL + '?action=meta').then(function (d) {
+    if (API_URL.indexOf('PASTE_') === 0) return Promise.resolve(null);
+    return api(API_URL + '?action=meta').then(function (d) {
       if (d.error) throw new Error();
       if (!d.open) {
         $('weekBadge').textContent = 'No exam open';
         $('chips').classList.add('hide');
-        $('startBtn').disabled = true; $('name').disabled = true;
-        msg($('startMsg'), 'There is no exam open right now. Please check back soon!', 'info');
-        return;
+        $('startBtn').firstChild.textContent = 'See my result ';
+        msg($('startMsg'), 'No exam is open right now. Already took part? Type your name to see your result and rank.', 'info');
+        return d;
       }
       $('weekBadge').textContent = 'Week ' + String(d.week).replace(/^w/i, '') + ' challenge';
       setChip('chipQ', d.count + ' questions');
       setChip('chipT', d.minutes + ' minutes');
-    }).catch(function () { $('chipQ').classList.add('hide'); $('chipT').classList.add('hide'); });
+      return d;
+    }).catch(function () { $('chipQ').classList.add('hide'); $('chipT').classList.add('hide'); return null; });
   }
   function setChip(id, text) {
     var c = $(id); c.classList.remove('skel');
@@ -326,8 +348,11 @@
     if (API_URL.indexOf('PASTE_') === 0) return msg($('startMsg'), 'Exam is not configured yet (missing API URL).', 'err');
     $('startBtn').disabled = true; msg($('startMsg'), 'Loading your exam…', 'info');
     api(API_URL + '?action=exam&name=' + encodeURIComponent(name)).then(function (d) {
-      if (d.closed) return msg($('startMsg'), 'No exam is open right now. Please check back soon.', 'info');
-      if (d.already) return msg($('startMsg'), 'You have already completed this week’s challenge (' + d.week + '). See you next week!', 'info');
+      if (d.closed) return msg($('startMsg'), 'No exam is open right now, and no result was found for this name.', 'info');
+      if (d.already) {
+        if (d.result) { d.result.name = d.result.name || name; showResult(d.result, true); saveResult(d.result); return; }
+        return msg($('startMsg'), 'You have already completed this week’s challenge (' + d.week + '). See you next week!', 'info');
+      }
       if (d.error) return msg($('startMsg'), d.error, 'err');
       state = {
         name: name, week: d.week, startedAt: Date.now(), minutes: d.minutes, idx: 0, answers: {},
@@ -371,6 +396,11 @@
       var on = state.answers[q.id] === o.letter;
       b.classList.toggle('sel', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
       b.onclick = function () {
+        if (state.answers[q.id] === o.letter) {   // tap again to remove the answer
+          delete state.answers[q.id]; save();
+          b.classList.remove('sel'); b.setAttribute('aria-checked', 'false');
+          refreshMeta(); return;
+        }
         state.answers[q.id] = o.letter; save();
         Array.prototype.forEach.call(box.children, function (x) { x.classList.remove('sel'); x.setAttribute('aria-checked', 'false'); });
         b.classList.add('sel'); b.setAttribute('aria-checked', 'true');
@@ -441,12 +471,11 @@
     if (submitting || !state) return;
     submitting = true; $('submitBtn').disabled = true;
     var seconds = Math.min(Math.round((Date.now() - state.startedAt) / 1000), state.minutes * 60);
-    var snapshot = { week: state.week };
     api(API_URL, { method: 'POST', body: JSON.stringify({ action: 'submit', name: state.name, answers: state.answers, seconds: seconds }) })
       .then(function (d) {
-        if (d.already) return finish(null, snapshot, seconds, 'This week’s challenge was already submitted for this name.');
+        if (d.already && !d.result) throw new Error('already submitted');
         if (d.error) throw new Error(d.error);
-        finish(d, snapshot, seconds);
+        finish(d.already ? d.result : d);
       })
       .catch(function (e) {
         submitting = false;
@@ -457,55 +486,169 @@
   }
 
   // ---------- result ----------
-  function finish(d, snap, secs, note) {
+  var RKEY = 'gc_result_v2', cur = null;
+  function saveResult(r) { try { localStorage.setItem(RKEY, JSON.stringify(r)); } catch (e) {} }
+  function loadResult() { try { return JSON.parse(localStorage.getItem(RKEY) || 'null'); } catch (e) { return null; } }
+  function clearResult() { try { localStorage.removeItem(RKEY); } catch (e) {} }
+
+  function finish(res) {
     clearInterval(tick); clearSaved(); state = null;
+    saveResult(res);
+    showResult(res, false);
+  }
+
+  function showResult(res, quiet) {
+    cur = res;
     section('result');
-    $('stWeek').textContent = snap.week;
-    $('stTime').textContent = fmt(secs);
-    var C = 339.29;
-    if (!d) {
-      $('pctNum').textContent = '✓'; $('scoreLine').textContent = 'done';
-      $('rTitle').textContent = 'Already submitted'; $('rRemark').textContent = note;
-      $('stCorrect').textContent = '-'; $('shareBtn').classList.add('hide');
-      showReview(d.review);
-      $('arc').style.strokeDashoffset = '0';
-      return;
-    }
-    $('shareBtn').classList.remove('hide');
-    $('stCorrect').textContent = d.score + '/' + d.total;
-    $('scoreLine').textContent = d.score + ' of ' + d.total + ' correct';
-    var p = d.percent;
+    var p = res.percent, C = 339.29;
+    $('rWho').textContent = (res.name ? res.name + ' · ' : '') + 'Week ' + String(res.week).replace(/^w/i, '');
+    $('stCorrect').textContent = res.score + '/' + res.total;
+    $('stTime').textContent = fmt(res.secs || 0);
+    $('scoreLine').textContent = res.score + ' of ' + res.total + ' correct';
+    if (res.rank > 0) { $('stRank').textContent = '#' + res.rank; $('stRankLbl').textContent = 'Rank of ' + res.count; }
+    else { $('stRank').textContent = '-'; $('stRankLbl').textContent = 'Rank'; }
     var t = p >= 90 ? ['Outstanding! ⭐', 'You are speaking like a pro. Keep this energy going!']
           : p >= 70 ? ['Great job! 🎉', 'Solid result. A little more practice and you will be at the top.']
           : p >= 50 ? ['Good going! 👍', 'You are on the right track. Revise and aim higher next week.']
           :           ['Keep going! 💪', 'Every attempt makes you better. Revise the lessons and come back stronger.'];
     $('rTitle').textContent = t[0]; $('rRemark').textContent = t[1];
-    $('shareBtn').href = 'https://wa.me/?text=' + encodeURIComponent('I scored ' + d.score + '/' + d.total + ' (' + p + '%) in this week’s G-CATION challenge! Try it: ' + location.href.split('#')[0]);
-    // animate ring + counter
+    prepReview(res.review);
     var arc = $('arc'); arc.style.strokeDashoffset = C;
     requestAnimationFrame(function () { requestAnimationFrame(function () { arc.style.strokeDashoffset = C * (1 - p / 100); }); });
     var num = $('pctNum'), t0 = null, dur = reduce ? 1 : 1200;
     function up(ts) { if (!t0) t0 = ts; var k = Math.min(1, (ts - t0) / dur); num.textContent = Math.round(p * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(up); }
     requestAnimationFrame(up);
-    if (p >= 50 && !reduce) confetti();
+    if (p >= 50 && !reduce && !quiet) confetti();
   }
 
-  // ---------- confetti ----------
-  function showReview(list) {
+  // ---------- view answers ----------
+  function prepReview(list) {
     var box = $('rvList'); box.textContent = '';
-    if (!list || !list.length) { $('rv').classList.add('hide'); return; }
+    $('rv').classList.add('hide'); $('rvBtn').textContent = 'View my answers';
+    if (!list || !list.length) { $('rvBtn').classList.add('hide'); return; }
+    $('rvBtn').classList.remove('hide');
+    var wrong = list.filter(function (r) { return !r.ok; }).length;
+    $('rvSum').textContent = wrong ? (wrong + ' wrong, ' + (list.length - wrong) + ' correct. Wrong answers are in red.') : 'All answers are correct. Perfect!';
     list.forEach(function (r, i) {
       var c = document.createElement('div'); c.className = 'rvq' + (r.ok ? ' ok' : '');
       var p = document.createElement('p'); p.textContent = (i + 1) + '. ' + r.q; c.appendChild(p);
       var a = document.createElement('div');
       var l1 = document.createElement('span'); l1.className = r.ok ? 'yes' : 'no';
-      l1.textContent = (r.ok ? '\u2713 Your answer: ' : '\u2717 Your answer: ') + (r.chosen || 'not answered');
+      l1.textContent = (r.ok ? '✓ Your answer: ' : '✗ Your answer: ') + (r.chosen || 'not answered');
       a.appendChild(l1);
       if (!r.ok) { a.appendChild(document.createElement('br')); var l2 = document.createElement('span'); l2.className = 'yes'; l2.textContent = 'Correct answer: ' + r.correct; a.appendChild(l2); }
       c.appendChild(a); box.appendChild(c);
     });
-    $('rv').classList.remove('hide');
   }
+  $('rvBtn').onclick = function () {
+    var box = $('rv'), open = box.classList.toggle('hide') === false;
+    $('rvBtn').textContent = open ? 'Hide my answers' : 'View my answers';
+    if (open) box.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  };
+
+  $('otherBtn').onclick = function () {
+    clearResult(); cur = null; $('name').value = ''; $('startMsg').className = 'msg';
+    section('start'); loadMeta();
+  };
+
+  // ---------- certificate ----------
+  function drawCert(res) {
+    var W = 1600, H = 1130, c = document.createElement('canvas'); c.width = W; c.height = H;
+    var x = c.getContext('2d'), SANS = '"Plus Jakarta Sans", "Segoe UI", Arial, sans-serif', SERIF = 'Georgia, "Times New Roman", serif';
+    var g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#fffdf6'); g.addColorStop(1, '#f5edff');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.strokeStyle = '#5b21b6'; x.lineWidth = 16; x.strokeRect(36, 36, W - 72, H - 72);
+    x.strokeStyle = '#d4a017'; x.lineWidth = 4; x.strokeRect(68, 68, W - 136, H - 136);
+    [[68, 68], [W - 68, 68], [68, H - 68], [W - 68, H - 68]].forEach(function (p) {
+      x.fillStyle = '#d4a017'; x.beginPath(); x.arc(p[0], p[1], 14, 0, 7); x.fill();
+      x.fillStyle = '#5b21b6'; x.beginPath(); x.arc(p[0], p[1], 6, 0, 7); x.fill();
+    });
+    function T(txt, y, font, color, ls) {
+      x.font = font; x.fillStyle = color; x.textAlign = 'center';
+      try { x.letterSpacing = ls || '0px'; } catch (e) {}
+      x.fillText(txt, W / 2, y);
+      try { x.letterSpacing = '0px'; } catch (e) {}
+    }
+    var p = res.percent;
+    var title = p >= 90 ? 'CERTIFICATE OF EXCELLENCE' : p >= 50 ? 'CERTIFICATE OF ACHIEVEMENT' : 'CERTIFICATE OF PARTICIPATION';
+    T('G-CATION', 175, '800 52px ' + SANS, '#7c3aed', '10px');
+    T('Learn. Grow. Succeed.', 218, '500 24px ' + SANS, '#8b7aa8', '4px');
+    T(title, 330, '800 64px ' + SANS, '#2b1052', '3px');
+    x.fillStyle = '#d4a017'; x.fillRect(W / 2 - 160, 362, 320, 5);
+    T('This certificate is proudly presented to', 440, 'italic 32px ' + SERIF, '#6b5a85');
+    var name = (res.name || 'Student'), size = 120;
+    do { x.font = 'italic 700 ' + size + 'px ' + SERIF; size -= 4; } while (x.measureText(name).width > W - 340 && size > 40);
+    T(name, 575, x.font, '#4c1d95');
+    x.fillStyle = '#d4a017'; x.fillRect(W / 2 - 430, 610, 860, 3);
+    T('for an outstanding effort in the G-CATION Weekly English Challenge, Week ' + String(res.week).replace(/^w/i, ''), 672, '500 30px ' + SANS, '#3b2a55');
+    // score | rank badge | time
+    function S(txt, px, y, font, color, ls) { x.font = font; x.fillStyle = color; x.textAlign = 'center'; try { x.letterSpacing = ls || '0px'; } catch (e) {} x.fillText(txt, px, y); try { x.letterSpacing = '0px'; } catch (e) {} }
+    var cx = W / 2, cy = 800;
+    S(res.score + '/' + res.total, 400, cy + 12, '800 84px ' + SANS, '#2b1052');
+    S('SCORE (' + p + '%)', 400, cy + 62, '700 24px ' + SANS, '#6b5a85', '3px');
+    S(fmt(res.secs || 0), 1200, cy + 12, '800 84px ' + SANS, '#2b1052');
+    S('TIME TAKEN', 1200, cy + 62, '700 24px ' + SANS, '#6b5a85', '3px');
+    if (res.rank > 0) {
+      var rg = x.createRadialGradient(cx - 20, cy - 25, 10, cx, cy, 110);
+      rg.addColorStop(0, '#fde68a'); rg.addColorStop(1, '#d4a017');
+      x.fillStyle = rg; x.beginPath(); x.arc(cx, cy, 108, 0, 7); x.fill();
+      x.strokeStyle = '#8a6508'; x.lineWidth = 5; x.beginPath(); x.arc(cx, cy, 108, 0, 7); x.stroke();
+      S('RANK', cx, cy - 54, '800 22px ' + SANS, '#5b3a00', '4px');
+      S('#' + res.rank, cx, cy + 22, '800 76px ' + SANS, '#3b2300');
+      S('of ' + res.count, cx, cy + 74, '700 26px ' + SANS, '#5b3a00');
+    }
+    T('Congratulations! Keep learning, keep growing.', 985, 'italic 34px ' + SERIF, '#4c1d95');
+    var d = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+    S(d, 360, 1026, '600 26px ' + SANS, '#3b2a55');
+    x.fillStyle = '#6b5a85'; x.fillRect(240, 1036, 240, 2);
+    S('DATE', 360, 1056, '700 18px ' + SANS, '#8b7aa8', '3px');
+    S('G-CATION Team', 1240, 1026, 'italic 700 34px ' + SERIF, '#3b2a55');
+    x.fillStyle = '#6b5a85'; x.fillRect(1100, 1036, 280, 2);
+    S('AUTHORISED', 1240, 1056, '700 18px ' + SANS, '#8b7aa8', '3px');
+    return c;
+  }
+  var certCanvas = null;
+  function certName() { return 'G-CATION-certificate-' + String((cur && cur.name) || 'student').replace(/[^\w]+/g, '-') + '.png'; }
+  function waText() {
+    return 'Congratulations ' + cur.name + '! 🎉 Scored ' + cur.score + '/' + cur.total + (cur.rank > 0 ? ' and ranked #' + cur.rank : '') +
+      ' in Week ' + String(cur.week).replace(/^w/i, '') + ' of the G-CATION English Challenge. Try it yourself: ' + location.href.split('#')[0].replace(/[^/]*$/, '');
+  }
+  function certFile(cb) { certCanvas.toBlob(function (b) { cb(b); }, 'image/png'); }
+  function download(blob) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = certName();
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+
+  $('certBtn').onclick = function () {
+    $('certBtn').disabled = true;
+    var fonts = (document.fonts && document.fonts.load) ? Promise.all([document.fonts.load('800 50px "Plus Jakarta Sans"'), document.fonts.load('500 24px "Plus Jakarta Sans"'), document.fonts.load('700 24px "Plus Jakarta Sans"')]).catch(function () {}) : Promise.resolve();
+    fonts.then(function () {
+      certCanvas = drawCert(cur);
+      $('certImg').src = certCanvas.toDataURL('image/png');
+      $('certMsg').textContent = 'Congratulations, ' + cur.name + '! Download it or send it to your friends and family on WhatsApp.';
+      $('certBtn').disabled = false;
+      section('cert');
+    });
+  };
+  $('certBack').onclick = function () { showResult(cur, true); };
+  $('certDl').onclick = function () { certFile(download); };
+  $('certWa').onclick = function () {
+    certFile(function (blob) {
+      var text = waText();
+      try {
+        var file = new File([blob], certName(), { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], text: text }).catch(function () {});
+          return;
+        }
+      } catch (e) {}
+      download(blob);
+      toast('Certificate saved. Attach it in WhatsApp.');
+      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+    });
+  };
+
+  // ---------- confetti ----------
   function confetti() {
     var cv = $('confetti'), ctx = cv.getContext('2d'), W, H;
     function size() { W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; } size();
@@ -535,7 +678,22 @@
     var saved = JSON.parse(sessionStorage.getItem(KEY) || 'null');
     if (saved && saved.questions && saved.questions.length) { state = saved; resumed = true; beginExam(); }
   } catch (e) {}
-  if (!resumed) loadMeta();
+  if (!resumed) {
+    var lastRes = loadResult();
+    loadMeta().then(function (meta) {
+      // keep showing this student's result after refresh / reopening (same week only)
+      if (lastRes && (!meta || meta.week === lastRes.week)) {
+        showResult(lastRes, true);
+        if (API_URL.indexOf('PASTE_') !== 0 && lastRes.name) {   // refresh rank in the background
+          api(API_URL + '?action=exam&name=' + encodeURIComponent(lastRes.name)).then(function (d) {
+            if (d && d.already && d.result && cur && cur.name === lastRes.name) {
+              d.result.name = lastRes.name; saveResult(d.result); showResult(d.result, true);
+            }
+          }).catch(function () {});
+        }
+      }
+    });
+  }
 })();
 </script>
 </body>
