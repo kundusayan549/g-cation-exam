@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#12041f">
 <title>G-CATION Exam Admin</title>
+<script src="config.js"></script>
 <style>
   :root{--bg1:#12041f;--bg2:#1d0b36;--ink:#f6f1ff;--muted:#bfb2dc;--line:rgba(255,255,255,.14);
     --violet2:#a78bfa;--ok:#34d399;--bad:#f87171;--warn:#fbbf24;--glass:rgba(255,255,255,.07);
@@ -16,16 +17,25 @@
   .hide{display:none!important}
   main{max-width:900px;margin:0 auto;padding:20px 16px 50px}
   h1{font-size:1.35rem;margin:0 0 4px}
+  h2{font-size:1.05rem;margin:0 0 12px}
   .sub{color:var(--muted);font-size:.9rem;margin:0 0 18px}
-  .panel{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:18px}
-  input,select{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);font:inherit}
+  label.sub{display:block;margin:10px 0 4px}
+  .panel{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+  input,select,textarea{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);font:inherit}
+  textarea{min-height:80px;resize:vertical}
   select option{color:#111}
   button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 18px;color:#fff;background:var(--grad);cursor:pointer}
   button.ghost{background:rgba(255,255,255,.1);border:1px solid var(--line)}
+  button.small{padding:7px 12px;font-size:.82rem}
+  button.danger{background:rgba(248,113,113,.2);border:1px solid var(--bad);color:var(--bad)}
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
   .row>*{flex:1 1 150px}
   .row>button{flex:0 0 auto}
   .msg{margin-top:10px;color:var(--bad);font-size:.9rem;min-height:1.2em}
+  .msg.ok{color:var(--ok)}
+  .tabs{display:flex;gap:8px;margin:14px 0}
+  .tabs button{flex:1;background:rgba(255,255,255,.08);border:1px solid var(--line)}
+  .tabs button.on{background:var(--grad);border-color:transparent}
   .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0}
   .stat{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
   .stat b{display:block;font-size:1.5rem}
@@ -33,7 +43,9 @@
   .item{background:var(--glass);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden}
   .head{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;width:100%;background:none;border:0;color:inherit;text-align:left;border-radius:0}
   .rank{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;font-weight:800;font-size:.85rem;flex:none}
-  .item:nth-child(1) .rank{background:#f59e0b;color:#1a0b00}
+  .rank.r1{background:#f59e0b;color:#1a0b00}
+  .rank.r2{background:#cbd5e1;color:#111}
+  .rank.r3{background:#d97706;color:#1a0b00}
   .nm{flex:1;min-width:0}
   .nm strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .nm small{color:var(--muted)}
@@ -49,16 +61,21 @@
   .t-ok{background:rgba(52,211,153,.18);color:var(--ok)}
   .t-bad{background:rgba(248,113,113,.18);color:var(--bad)}
   .empty{text-align:center;color:var(--muted);padding:30px}
+  .qi{padding:14px}
+  .qi p{margin:0 0 8px;font-weight:600}
+  .opt{font-size:.9rem;color:var(--muted);padding:2px 0}
+  .opt.right{color:var(--ok);font-weight:700}
+  .qi .row{margin-top:10px}
 </style>
 </head>
 <body>
 <main>
   <h1>G-CATION Exam Admin</h1>
-  <p class="sub">Private page. Sob student er score aar kon question e ki answer dise ekhane dekha jabe.</p>
+  <p class="sub">Private page. Question, settings ar student der result ekhan theke manage kora jabe.</p>
 
   <section id="login" class="panel">
     <label for="key" class="sub">Admin key (Google Sheet &rarr; Config tab &rarr; B4)</label>
-    <div class="row" style="margin-top:8px">
+    <div class="row">
       <input id="key" type="password" autocomplete="off" placeholder="Admin key">
       <button id="go">Open</button>
     </div>
@@ -68,30 +85,95 @@
   <section id="app" class="hide">
     <div class="row">
       <select id="week" aria-label="Week"></select>
-      <input id="search" placeholder="Search student name">
       <button id="refresh" class="ghost">Refresh</button>
-      <button id="csv" class="ghost">Download CSV</button>
       <button id="out" class="ghost">Log out</button>
     </div>
-    <div class="stats" id="stats"></div>
-    <div id="list"></div>
+
+    <div class="tabs">
+      <button id="tabResults" class="on" type="button">Results</button>
+      <button id="tabQuestions" type="button">Questions</button>
+      <button id="tabSettings" type="button">Settings</button>
+    </div>
+
+    <!-- Results -->
+    <div id="secResults">
+      <div class="row">
+        <input id="search" placeholder="Search student name">
+        <button id="csv" class="ghost">Download CSV</button>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div id="list"></div>
+    </div>
+
+    <!-- Questions -->
+    <div id="secQuestions" class="hide">
+      <div class="panel">
+        <h2 id="formTitle">Notun question</h2>
+        <label class="sub" for="qWeek">Week (e.g. W1)</label>
+        <input id="qWeek">
+        <label class="sub" for="qText">Question</label>
+        <textarea id="qText"></textarea>
+        <label class="sub" for="oA">Option A</label><input id="oA">
+        <label class="sub" for="oB">Option B</label><input id="oB">
+        <label class="sub" for="oC">Option C</label><input id="oC">
+        <label class="sub" for="oD">Option D</label><input id="oD">
+        <label class="sub" for="qCorrect">Sothik answer</label>
+        <select id="qCorrect"><option>A</option><option>B</option><option>C</option><option>D</option></select>
+        <div class="row" style="margin-top:14px">
+          <button id="qSave" type="button">Save question</button>
+          <button id="qCancel" class="ghost hide" type="button">Cancel edit</button>
+        </div>
+        <div class="msg" id="qMsg"></div>
+      </div>
+      <div id="qList"></div>
+    </div>
+
+    <!-- Settings -->
+    <div id="secSettings" class="hide">
+      <div class="panel">
+        <h2>Exam settings</h2>
+        <label class="sub" for="sWeek">Active week (e.g. W2)</label>
+        <input id="sWeek">
+        <label class="sub" for="sOpen">Exam</label>
+        <select id="sOpen"><option value="yes">Open</option><option value="no">Closed</option></select>
+        <label class="sub" for="sMin">Minutes</label>
+        <input id="sMin" type="number" min="1" max="240">
+        <label class="sub" for="sReveal">Submit er por student ke answer dekhabe?</label>
+        <select id="sReveal"><option value="yes">Yes</option><option value="no">No</option></select>
+        <div class="row" style="margin-top:14px"><button id="sSave" type="button">Save settings</button></div>
+        <div class="msg" id="sMsg"></div>
+      </div>
+    </div>
   </section>
 </main>
 
 <script>
 (function () {
-  var API_URL = 'https://script.google.com/macros/s/AKfycbxzZWKAct-6-ghNrhq2hYsjcwE6h54t53GO0vJKII7nZwqAFsmOo4WAc5QVxNqMkMuRbw/exec';
+  // The Apps Script URL lives in config.js (edit that file only)
+  var API_URL = window.GC_API_URL || 'PASTE_YOUR_WEB_APP_URL_HERE';
   var $ = function (id) { return document.getElementById(id); };
-  var data = null, key = '';
+  var data = null, key = '', editId = null;
 
   function store(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} }
   function load(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function say(id, text, ok) { var m = $(id); m.textContent = text || ''; m.className = 'msg' + (ok ? ' ok' : ''); }
 
   function fetchData(k) {
-    if (API_URL.indexOf('PASTE_') === 0) return Promise.reject(new Error('API URL not set in admin.html'));
+    if (API_URL.indexOf('PASTE_') === 0) return Promise.reject(new Error('API URL not set (config.js check koro)'));
     return fetch(API_URL + '?action=admin&key=' + encodeURIComponent(k)).then(function (r) { return r.json(); })
       .then(function (d) { if (d.error) throw new Error(d.error); return d; });
+  }
+
+  function post(body) {
+    body.key = key;
+    return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d.error) throw new Error(d.error); return d; });
+  }
+
+  function reload() {
+    return fetchData(key).then(function (d) { data = d; buildWeeks(); renderAll(); });
   }
 
   function open(k) {
@@ -99,24 +181,36 @@
     fetchData(k).then(function (d) {
       key = k; data = d; store('gc_admin', k);
       $('login').classList.add('hide'); $('app').classList.remove('hide');
-      buildWeeks(); render();
-    }).catch(function (e) { $('loginMsg').textContent = e.message || 'Could not load.'; });
+      buildWeeks(); fillSettings(); renderAll();
+    }).catch(function (e) { $('loginMsg').textContent = e.message || 'Could not load.'; store('gc_admin', null); });
   }
 
   function buildWeeks() {
     var cur = $('week').value, seen = {}, weeks = [];
-    data.results.forEach(function (r) { if (!seen[r.week]) { seen[r.week] = 1; weeks.push(r.week); } });
-    if (data.config && data.config.week && !seen[data.config.week]) weeks.unshift(data.config.week);
+    function add(w) { w = String(w || '').trim(); if (w && !seen[w]) { seen[w] = 1; weeks.push(w); } }
+    add(data.config && data.config.week);
+    data.results.forEach(function (r) { add(r.week); });
+    data.questions.forEach(function (q) { add(q.week); });
     var sel = $('week'); sel.textContent = '';
     weeks.forEach(function (w) { var o = el('option', '', w === data.config.week ? w + ' (active)' : w); o.value = w; sel.appendChild(o); });
     sel.value = cur && seen[cur] ? cur : (data.config.week || weeks[0] || '');
   }
 
   function cls(p) { return p >= 70 ? 'good' : p >= 40 ? 'mid' : 'low'; }
+  function mmss(s) { s = Number(s) || 0; return Math.floor(s / 60) + 'm ' + (s % 60) + 's'; }
 
-  function render() {
+  // Same ranking rule as the server: higher score first, earlier submit wins ties.
+  function ranked(w) {
+    return data.results.filter(function (r) { return r.week === w; })
+      .sort(function (a, b) { return (b.score - a.score) || (a.n - b.n); });
+  }
+
+  function renderAll() { renderResults(); renderQuestions(); }
+
+  // ---------- Results ----------
+  function renderResults() {
     var w = $('week').value, term = $('search').value.trim().toLowerCase();
-    var all = data.results.filter(function (r) { return r.week === w; });
+    var all = ranked(w);
     var stat = $('stats'); stat.textContent = '';
     var n = all.length, avg = 0, best = 0;
     all.forEach(function (r) { var p = parseInt(r.percent, 10) || 0; avg += p; if (p > best) best = p; });
@@ -125,31 +219,32 @@
       var d = el('div', 'stat'); d.appendChild(el('b', '', String(s[1]))); d.appendChild(el('span', '', s[0])); stat.appendChild(d);
     });
 
-    var rows = all.slice().sort(function (a, b) { return (b.score - a.score) || (a.secs - b.secs); })
-      .filter(function (r) { return !term || r.name.toLowerCase().indexOf(term) >= 0; });
     var list = $('list'); list.textContent = '';
-    if (!rows.length) { list.appendChild(el('div', 'empty', n ? 'No match.' : 'Ekhono keu exam dey nai.')); return; }
-
-    rows.forEach(function (r, i) {
+    if (!n) { list.appendChild(el('div', 'empty', 'Ei week e ekhono keu exam dey nai.')); return; }
+    var shown = 0;
+    all.forEach(function (r, i) {
+      if (term && r.name.toLowerCase().indexOf(term) < 0) return;
+      shown++;
       var p = parseInt(r.percent, 10) || 0;
       var item = el('div', 'item');
       var head = el('button', 'head'); head.type = 'button';
-      head.appendChild(el('span', 'rank', String(i + 1)));
+      head.appendChild(el('span', 'rank' + (i < 3 ? ' r' + (i + 1) : ''), String(i + 1)));
       var nm = el('span', 'nm'); nm.appendChild(el('strong', '', r.name)); nm.appendChild(el('small', '', r.time + ' \u00b7 ' + mmss(r.secs)));
       head.appendChild(nm);
       var sc = el('span', 'sc ' + cls(p), r.score + '/' + r.total); sc.appendChild(el('small', '', r.percent)); head.appendChild(sc);
       var det = el('div', 'detail hide');
       head.addEventListener('click', function () {
-        if (!det.childNodes.length) fill(det, r);
+        if (!det.childNodes.length) fillDetail(det, r);
         det.classList.toggle('hide');
       });
       item.appendChild(head); item.appendChild(det); list.appendChild(item);
     });
+    if (!shown) list.appendChild(el('div', 'empty', 'No match.'));
   }
 
-  function fill(box, r) {
+  function fillDetail(box, r) {
     var qs = data.answers.filter(function (a) { return a.key === r.key; }).sort(function (a, b) { return a.n - b.n; });
-    if (!qs.length) { box.appendChild(el('div', 'empty', 'Answer details nai (ager exam, details save hoyni).')); return; }
+    if (!qs.length) { box.appendChild(el('div', 'empty', 'Answer details nai.')); return; }
     qs.forEach(function (a) {
       var q = el('div', 'q');
       q.appendChild(el('p', '', a.n + '. ' + a.q));
@@ -160,14 +255,10 @@
     });
   }
 
-  function mmss(s) { s = Number(s) || 0; return Math.floor(s / 60) + 'm ' + (s % 60) + 's'; }
-
   function csv() {
     var w = $('week').value;
     var lines = [['Rank', 'Name', 'Week', 'Score', 'Total', 'Percent', 'Seconds', 'Time']];
-    data.results.filter(function (r) { return r.week === w; })
-      .sort(function (a, b) { return (b.score - a.score) || (a.secs - b.secs); })
-      .forEach(function (r, i) { lines.push([i + 1, r.name, r.week, r.score, r.total, r.percent, r.secs, r.time]); });
+    ranked(w).forEach(function (r, i) { lines.push([i + 1, r.name, r.week, r.score, r.total, r.percent, r.secs, r.time]); });
     var text = lines.map(function (l) {
       return l.map(function (c) {
         c = String(c); if (/^[=+\-@]/.test(c)) c = "'" + c;
@@ -179,15 +270,112 @@
     a.download = 'gcation-' + w + '-results.csv'; a.click();
   }
 
+  // ---------- Questions ----------
+  function renderQuestions() {
+    var w = $('week').value;
+    var list = $('qList'); list.textContent = '';
+    var qs = data.questions.filter(function (q) { return q.week === w; });
+    if (!editId) $('qWeek').value = w;
+    if (!qs.length) { list.appendChild(el('div', 'empty', 'Ei week e kono question nai.')); return; }
+    qs.forEach(function (q, i) {
+      var item = el('div', 'item qi');
+      item.appendChild(el('p', '', (i + 1) + '. ' + q.q));
+      ['A', 'B', 'C', 'D'].forEach(function (L, k) {
+        if (!q.options[k]) return;
+        item.appendChild(el('div', 'opt' + (q.correct === L ? ' right' : ''), L + '. ' + q.options[k] + (q.correct === L ? '  \u2713' : '')));
+      });
+      var row = el('div', 'row');
+      var eb = el('button', 'ghost small', 'Edit'); eb.type = 'button';
+      eb.addEventListener('click', function () { startEdit(q); });
+      var db = el('button', 'danger small', 'Delete'); db.type = 'button';
+      db.addEventListener('click', function () { removeQ(q); });
+      row.appendChild(eb); row.appendChild(db); item.appendChild(row);
+      list.appendChild(item);
+    });
+  }
+
+  function clearForm() {
+    editId = null;
+    $('formTitle').textContent = 'Notun question';
+    $('qCancel').classList.add('hide');
+    ['qText', 'oA', 'oB', 'oC', 'oD'].forEach(function (id) { $(id).value = ''; });
+    $('qCorrect').value = 'A';
+    $('qWeek').value = $('week').value;
+  }
+
+  function startEdit(q) {
+    editId = q.id;
+    $('formTitle').textContent = 'Question edit kora hocche';
+    $('qCancel').classList.remove('hide');
+    $('qWeek').value = q.week; $('qText').value = q.q;
+    $('oA').value = q.options[0]; $('oB').value = q.options[1]; $('oC').value = q.options[2]; $('oD').value = q.options[3];
+    $('qCorrect').value = q.correct || 'A';
+    say('qMsg', '');
+    window.scrollTo(0, 0);
+  }
+
+  function saveQ() {
+    var btn = $('qSave'); btn.disabled = true; say('qMsg', 'Saving...', true);
+    post({
+      action: 'saveQuestion', id: editId, week: $('qWeek').value.trim(), q: $('qText').value.trim(),
+      options: [$('oA').value, $('oB').value, $('oC').value, $('oD').value], correct: $('qCorrect').value
+    }).then(function () {
+      var w = $('qWeek').value.trim();
+      clearForm();
+      return reload().then(function () { $('week').value = w; renderAll(); say('qMsg', 'Saved \u2713', true); });
+    }).catch(function (e) { say('qMsg', e.message || 'Save hoyni.'); })
+      .then(function () { btn.disabled = false; });
+  }
+
+  function removeQ(q) {
+    if (!confirm('Ei question ta delete korbo?\n\n' + q.q)) return;
+    post({ action: 'deleteQuestion', id: q.id })
+      .then(function () { return reload(); })
+      .then(function () { say('qMsg', 'Deleted \u2713', true); })
+      .catch(function (e) { say('qMsg', e.message || 'Delete hoyni.'); });
+  }
+
+  // ---------- Settings ----------
+  function fillSettings() {
+    var c = data.config || {};
+    $('sWeek').value = c.week || '';
+    $('sOpen').value = c.open ? 'yes' : 'no';
+    $('sMin').value = c.minutes || 20;
+    $('sReveal').value = c.reveal === false ? 'no' : 'yes';
+  }
+
+  function saveSettings() {
+    var btn = $('sSave'); btn.disabled = true; say('sMsg', 'Saving...', true);
+    post({
+      action: 'setConfig', week: $('sWeek').value.trim(), open: $('sOpen').value === 'yes',
+      minutes: Number($('sMin').value) || 20, reveal: $('sReveal').value === 'yes'
+    }).then(function () { return reload(); })
+      .then(function () { fillSettings(); say('sMsg', 'Saved \u2713', true); })
+      .catch(function (e) { say('sMsg', e.message || 'Save hoyni.'); })
+      .then(function () { btn.disabled = false; });
+  }
+
+  // ---------- Tabs ----------
+  function tab(name) {
+    [['Results', 'tabResults'], ['Questions', 'tabQuestions'], ['Settings', 'tabSettings']].forEach(function (t) {
+      $('sec' + t[0]).classList.toggle('hide', t[0] !== name);
+      $(t[1]).classList.toggle('on', t[0] === name);
+    });
+  }
+
   $('go').addEventListener('click', function () { open($('key').value.trim()); });
   $('key').addEventListener('keydown', function (e) { if (e.key === 'Enter') open($('key').value.trim()); });
-  $('week').addEventListener('change', render);
-  $('search').addEventListener('input', render);
+  $('week').addEventListener('change', function () { if (!editId) renderAll(); else renderResults(); });
+  $('search').addEventListener('input', renderResults);
   $('csv').addEventListener('click', csv);
-  $('refresh').addEventListener('click', function () {
-    fetchData(key).then(function (d) { data = d; buildWeeks(); render(); }).catch(function (e) { alert(e.message); });
-  });
+  $('refresh').addEventListener('click', function () { reload().catch(function (e) { alert(e.message); }); });
   $('out').addEventListener('click', function () { store('gc_admin', null); location.reload(); });
+  $('tabResults').addEventListener('click', function () { tab('Results'); });
+  $('tabQuestions').addEventListener('click', function () { tab('Questions'); });
+  $('tabSettings').addEventListener('click', function () { tab('Settings'); });
+  $('qSave').addEventListener('click', saveQ);
+  $('qCancel').addEventListener('click', function () { clearForm(); say('qMsg', ''); });
+  $('sSave').addEventListener('click', saveSettings);
 
   var saved = load('gc_admin'); if (saved) open(saved);
 })();
