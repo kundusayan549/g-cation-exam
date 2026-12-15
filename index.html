@@ -6,7 +6,6 @@
 <meta name="theme-color" content="#12041f">
 <title>G-CATION Weekly Challenge</title>
 <script src="config.js"></script>
-  <script src="certificate.js"></script>
 <link rel="icon" href="https://gcation.vercel.app/assets/logo-mark.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -89,7 +88,6 @@
   .btn.primary{background:var(--grad);box-shadow:0 12px 30px -8px rgba(124,58,237,.75)}
   .btn.primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 16px 36px -8px rgba(192,38,211,.7)}
   .btn.ghost{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.22)}
-  .btn.wa{background:#16a34a}
   .btn.shine::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;
     background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:shine 3.2s infinite}
   @keyframes shine{0%,60%{left:-60%}100%{left:130%}}
@@ -170,7 +168,6 @@
   .rvq div{font-size:14px;line-height:1.5;color:var(--muted)}
   .rvq .yes{color:var(--ok)} .rvq .no{color:var(--bad)}
   .linkbtn{display:block;margin:16px auto 0;background:none;border:0;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
-  .certimg{display:block;width:100%;height:auto;border-radius:14px;margin:6px 0 18px;box-shadow:0 16px 40px -14px rgba(0,0,0,.7);background:#fff}
   #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 
   .toast{position:fixed;left:50%;top:76px;transform:translate(-50%,-20px);opacity:0;pointer-events:none;z-index:60;
@@ -267,25 +264,12 @@
         <div class="stat"><b id="stTime">-</b><span>Time taken</span></div>
       </div>
       <p class="note">Your result has been recorded. Rank = highest marks first; if marks are equal, whoever finished first ranks higher.</p>
-      <button id="certBtn" class="btn primary shine" type="button">Get my certificate</button>
-      <button id="rvBtn" class="btn ghost" type="button">View my answers</button>
       <div id="rv" class="rv hide"><h3>Your answers</h3><p class="rvsum" id="rvSum"></p><div id="rvList"></div></div>
       <a class="btn ghost" href="https://gcation.vercel.app/" style="text-decoration:none">Back to G-CATION</a>
       <button id="otherBtn" class="linkbtn" type="button">Not you? Use a different name</button>
     </div>
   </section>
 
-  <!-- ===== CERTIFICATE ===== -->
-  <section id="cert" class="stage hide center">
-    <div class="panel">
-      <h2>Your certificate</h2>
-      <p class="lead" id="certMsg" style="margin:0 auto 14px"></p>
-      <img id="certImg" class="certimg" alt="Your G-CATION certificate">
-      <button id="certDl" class="btn primary" type="button">Download certificate</button>
-      <button id="certWa" class="btn wa" type="button">Send on WhatsApp</button>
-      <button id="certBack" class="btn ghost" type="button">Back to result</button>
-    </div>
-  </section>
 </main>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -303,7 +287,7 @@
   var state = null, tick = null, submitting = false, toastT = null;
 
   function section(name) {
-    ['start', 'exam', 'review', 'result', 'cert'].forEach(function (s) { $(s).classList.toggle('hide', s !== name); });
+    ['start', 'exam', 'review', 'result'].forEach(function (s) { $(s).classList.toggle('hide', s !== name); });
     var inExam = name === 'exam' || name === 'review';
     $('bar').classList.toggle('hide', !inExam);
     $('timer').classList.toggle('hide', !inExam);
@@ -554,53 +538,9 @@
     section('start'); loadMeta();
   };
 
- // ---------- certificate ----------
-  var certCanvas = null;
-  function certName() { return 'G-CATION-certificate-' + String((cur && cur.name) || 'student').replace(/[^\w]+/g, '-') + '.png'; }
-  function waText() {
-    return 'Congratulations ' + cur.name + '! 🎉 Scored ' + cur.score + '/' + cur.total + (cur.rank > 0 ? ' and ranked #' + cur.rank : '') +
-      ' in Week ' + String(cur.week).replace(/^w/i, '') + ' of the G-CATION English Challenge. Try it yourself: ' + location.href.split('#')[0].replace(/[^/]*$/, '');
-  }
-  function certFile(cb) { certCanvas.toBlob(function (b) { cb(b); }, 'image/png'); }
-  function download(blob) {
-    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = certName();
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-  }
 
-  $('certBtn').onclick = function () {
-    if (!window.GCCert) { toast('Certificate file did not load. Refresh the page.'); return; }
-    if (!(cur.rank > 0)) { toast('Rank is not ready yet. Refresh the page and try again.'); return; }
-    $('certBtn').disabled = true;
-    window.GCCert.make({ name: cur.name, rank: cur.rank, date: cur.date }).then(function (cv) {
-      certCanvas = cv;
-      $('certImg').src = cv.toDataURL('image/png');
-      $('certMsg').textContent = 'Congratulations, ' + cur.name + '! Download it or send it to your friends and family on WhatsApp.';
-      $('certBtn').disabled = false;
-      section('cert');
-    }).catch(function () {
-      $('certBtn').disabled = false;
-      toast('Could not make the certificate. Please try again.');
-    });
-  };
-  $('certBack').onclick = function () { showResult(cur, true); };
-  $('certDl').onclick = function () { certFile(download); };
-  $('certWa').onclick = function () {
-    certFile(function (blob) {
-      var text = waText();
-      try {
-        var file = new File([blob], certName(), { type: 'image/png' });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          navigator.share({ files: [file], text: text }).catch(function () {});
-          return;
-        }
-      } catch (e) {}
-      download(blob);
-      toast('Certificate saved. Attach it in WhatsApp.');
-      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
-    });
-  };
-
-  // ---------- confetti ----------
+   // ---------- confetti ----------
+  
   function confetti() {
     var cv = $('confetti'), ctx = cv.getContext('2d'), W, H;
     function size() { W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; } size();
