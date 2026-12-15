@@ -325,7 +325,9 @@
   function setChip(id, text) {
     var c = $(id); c.classList.remove('skel');
     var b = c.querySelector('b'); if (b) b.remove();
-    c.appendChild(document.createTextNode(text));
+    var t = c.querySelector('.ctxt');
+    if (!t) { t = document.createElement('span'); t.className = 'ctxt'; c.appendChild(t); }
+    t.textContent = text;
   }
 
   $('startBtn').onclick = function () {
