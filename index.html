@@ -344,9 +344,9 @@
       if (d.error) return msg($('startMsg'), d.error, 'err');
       state = {
         name: name, week: d.week, startedAt: Date.now(), minutes: d.minutes, idx: 0, answers: {},
-        questions: shuffle(d.questions.slice()).map(function (q) {
+       return { id: q.id, q: q.q, opts: opts };
           var opts = q.options.map(function (t, i) { return { letter: LETTERS[i], text: t }; }).filter(function (o) { return o.text !== ''; });
-          return { id: q.id, q: q.q, opts: shuffle(opts) };
+          return { id: q.id, q: q.q, opts: opts };
         })
       };
       save(); beginExam();
