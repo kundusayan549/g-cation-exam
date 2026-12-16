@@ -71,7 +71,7 @@
 <body>
 <main>
   <h1>G-CATION Exam Admin</h1>
-  <p class="sub">Private page | Question | Result | Rank </p>
+  <p class="sub">Private page · Questions · Results · Rank</p>
 
   <section id="login" class="panel">
     <label for="key" class="sub">Admin key (Google Sheet &rarr; Config tab &rarr; B4)</label>
@@ -117,7 +117,7 @@
         <label class="sub" for="oB">Option B</label><input id="oB">
         <label class="sub" for="oC">Option C</label><input id="oC">
         <label class="sub" for="oD">Option D</label><input id="oD">
-        <label class="sub" for="qCorrect">Right answer</label>
+        <label class="sub" for="qCorrect">Correct answer</label>
         <select id="qCorrect"><option>A</option><option>B</option><option>C</option><option>D</option></select>
         <div class="row" style="margin-top:14px">
           <button id="qSave" type="button">Save question</button>
@@ -138,7 +138,7 @@
         <select id="sOpen"><option value="yes">Open</option><option value="no">Closed</option></select>
         <label class="sub" for="sMin">Minutes</label>
         <input id="sMin" type="number" min="1" max="240">
-        <label class="sub" for="sReveal">Submit er por student ke answer dekhabe?</label>
+        <label class="sub" for="sReveal">Show answers to students after submit?</label>
         <select id="sReveal"><option value="yes">Yes</option><option value="no">No</option></select>
         <div class="row" style="margin-top:14px"><button id="sSave" type="button">Save settings</button></div>
         <div class="msg" id="sMsg"></div>
@@ -160,7 +160,7 @@
   function say(id, text, ok) { var m = $(id); m.textContent = text || ''; m.className = 'msg' + (ok ? ' ok' : ''); }
 
   function fetchData(k) {
-    if (API_URL.indexOf('PASTE_') === 0) return Promise.reject(new Error('API URL not set (config.js check koro)'));
+    if (API_URL.indexOf('PASTE_') === 0) return Promise.reject(new Error('API URL not set (check config.js)'));
     return fetch(API_URL + '?action=admin&key=' + encodeURIComponent(k)).then(function (r) { return r.json(); })
       .then(function (d) { if (d.error) throw new Error(d.error); return d; });
   }
@@ -220,7 +220,7 @@
     });
 
     var list = $('list'); list.textContent = '';
-    if (!n) { list.appendChild(el('div', 'empty', 'Ei week e ekhono keu exam dey nai.')); return; }
+    if (!n) { list.appendChild(el('div', 'empty', 'Nobody has taken the exam in this week yet.')); return; }
     var shown = 0;
     all.forEach(function (r, i) {
       if (term && r.name.toLowerCase().indexOf(term) < 0) return;
@@ -244,7 +244,7 @@
 
   function fillDetail(box, r) {
     var qs = data.answers.filter(function (a) { return a.key === r.key; }).sort(function (a, b) { return a.n - b.n; });
-    if (!qs.length) { box.appendChild(el('div', 'empty', 'Answer details nai.')); return; }
+    if (!qs.length) { box.appendChild(el('div', 'empty', 'No answer details.')); return; }
     qs.forEach(function (a) {
       var q = el('div', 'q');
       q.appendChild(el('p', '', a.n + '. ' + a.q));
@@ -276,7 +276,7 @@
     var list = $('qList'); list.textContent = '';
     var qs = data.questions.filter(function (q) { return q.week === w; });
     if (!editId) $('qWeek').value = w;
-    if (!qs.length) { list.appendChild(el('div', 'empty', 'Ei week e kono question nai.')); return; }
+    if (!qs.length) { list.appendChild(el('div', 'empty', 'No questions in this week yet.')); return; }
     qs.forEach(function (q, i) {
       var item = el('div', 'item qi');
       item.appendChild(el('p', '', (i + 1) + '. ' + q.q));
@@ -296,7 +296,7 @@
 
   function clearForm() {
     editId = null;
-    $('formTitle').textContent = 'Notun question';
+    $('formTitle').textContent = 'New question';
     $('qCancel').classList.add('hide');
     ['qText', 'oA', 'oB', 'oC', 'oD'].forEach(function (id) { $(id).value = ''; });
     $('qCorrect').value = 'A';
@@ -305,7 +305,7 @@
 
   function startEdit(q) {
     editId = q.id;
-    $('formTitle').textContent = 'Question edit kora hocche';
+    $('formTitle').textContent = 'Editing question';
     $('qCancel').classList.remove('hide');
     $('qWeek').value = q.week; $('qText').value = q.q;
     $('oA').value = q.options[0]; $('oB').value = q.options[1]; $('oC').value = q.options[2]; $('oD').value = q.options[3];
@@ -323,16 +323,16 @@
       var w = $('qWeek').value.trim();
       clearForm();
       return reload().then(function () { $('week').value = w; renderAll(); say('qMsg', 'Saved \u2713', true); });
-    }).catch(function (e) { say('qMsg', e.message || 'Save hoyni.'); })
+    }).catch(function (e) { say('qMsg', e.message || 'Could not save.'); })
       .then(function () { btn.disabled = false; });
   }
 
   function removeQ(q) {
-    if (!confirm('Ei question ta delete korbo?\n\n' + q.q)) return;
+    if (!confirm('Delete this question?\n\n' + q.q)) return;
     post({ action: 'deleteQuestion', id: q.id })
       .then(function () { return reload(); })
       .then(function () { say('qMsg', 'Deleted \u2713', true); })
-      .catch(function (e) { say('qMsg', e.message || 'Delete hoyni.'); });
+      .catch(function (e) { say('qMsg', e.message || 'Could not delete.'); });
   }
 
   // ---------- Settings ----------
@@ -351,7 +351,7 @@
       minutes: Number($('sMin').value) || 20, reveal: $('sReveal').value === 'yes'
     }).then(function () { return reload(); })
       .then(function () { fillSettings(); say('sMsg', 'Saved \u2713', true); })
-      .catch(function (e) { say('sMsg', e.message || 'Save hoyni.'); })
+      .catch(function (e) { say('sMsg', e.message || 'Could not save.'); })
       .then(function () { btn.disabled = false; });
   }
 
