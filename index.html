@@ -36,7 +36,6 @@
   .hide{display:none!important}
   :focus-visible{outline:3px solid var(--violet2);outline-offset:2px}
 
-  /* ---------- header ---------- */
   .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;
     padding:12px 18px;padding-top:max(12px,env(safe-area-inset-top));
     background:rgba(18,4,31,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
@@ -57,7 +56,6 @@
   .panel{background:var(--glass);border:1px solid var(--line);border-radius:24px;padding:22px;
     backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 20px 50px -20px rgba(0,0,0,.6)}
 
-  /* ---------- hero / start ---------- */
   .pill{display:inline-flex;align-items:center;gap:8px;background:rgba(167,139,250,.16);border:1px solid rgba(167,139,250,.4);
     color:#e9ddff;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
   .pill i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(52,211,153,.7);animation:ping 1.8s infinite}
@@ -88,7 +86,7 @@
   .btn.primary{background:var(--grad);box-shadow:0 12px 30px -8px rgba(124,58,237,.75)}
   .btn.primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 16px 36px -8px rgba(192,38,211,.7)}
   .btn.ghost{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.22)}
-  .btn.shine::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;
+  .btn.shine::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;pointer-events:none;
     background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:shine 3.2s infinite}
   @keyframes shine{0%,60%{left:-60%}100%{left:130%}}
   .btn+.btn{margin-top:12px}
@@ -99,7 +97,6 @@
   .foot{text-align:center;margin-top:20px;font-size:14px}
   .foot a{color:var(--muted);text-decoration:none;border-bottom:1px dashed rgba(255,255,255,.35)}
 
-  /* ---------- exam ---------- */
   .qmeta{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--muted);font-weight:600;margin-bottom:12px}
   .qmeta b{color:#fff;font-size:15px}
   .dots{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
@@ -129,7 +126,6 @@
   .nav .btn{margin:0}
   .nav .ghost{flex:0 0 38%}
 
-  /* ---------- review ---------- */
   .panel h2{font-size:26px;margin:0 0 6px;font-weight:800}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:9px;margin:16px 0 4px}
   .cell{height:46px;border-radius:13px;border:1.5px solid transparent;font:inherit;font-weight:800;font-size:15px;color:#fff;cursor:pointer}
@@ -139,7 +135,6 @@
   .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:rgba(52,211,153,.6)}
   .legend span+span::before{background:rgba(251,191,36,.7)}
 
-  /* ---------- result ---------- */
   .center{text-align:center}
   .ring{position:relative;width:200px;height:200px;margin:6px auto 18px}
   .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
@@ -270,7 +265,6 @@
       <button id="otherBtn" class="linkbtn" type="button">Not you? Use a different name</button>
     </div>
   </section>
-
 </main>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -278,11 +272,9 @@
 
 <script>
 (function () {
-  // The Apps Script URL lives in config.js (edit that file only)
   var API_URL = window.GC_API_URL || 'PASTE_YOUR_WEB_APP_URL_HERE';
-
   var $ = function (id) { return document.getElementById(id); };
-  var KEY = 'gc_exam_v2';
+  var KEY = 'gc_exam_v2', RKEY = 'gc_result_v2';
   var LETTERS = ['A', 'B', 'C', 'D'];
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var state = null, tick = null, submitting = false, toastT = null;
@@ -303,8 +295,8 @@
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function api(url, opts) { return fetch(url, opts).then(function (r) { return r.json(); }); }
   function answeredCount() { return Object.keys(state.answers).length; }
+  function weekNo(w) { return String(w).replace(/^w/i, ''); }
 
-  // ---------- start screen info ----------
   function loadMeta() {
     if (API_URL.indexOf('PASTE_') === 0) return Promise.resolve(null);
     return api(API_URL + '?action=meta').then(function (d) {
@@ -316,7 +308,7 @@
         msg($('startMsg'), 'No exam is open right now. Already took part? Type your name to see your result and rank.', 'info');
         return d;
       }
-      $('weekBadge').textContent = 'Week ' + String(d.week).replace(/^w/i, '') + ' challenge';
+      $('weekBadge').textContent = 'Week ' + weekNo(d.week) + ' challenge';
       setChip('chipQ', d.count + ' questions');
       setChip('chipT', d.minutes + ' minutes');
       return d;
@@ -338,15 +330,15 @@
     api(API_URL + '?action=exam&name=' + encodeURIComponent(name)).then(function (d) {
       if (d.closed) return msg($('startMsg'), 'No exam is open right now, and no result was found for this name.', 'info');
       if (d.already) {
-        if (d.result) { d.result.name = d.result.name || name; showResult(d.result, true); saveResult(d.result); return; }
+        if (d.result) { d.result.name = d.result.name || name; saveResult(d.result); showResult(d.result, true); return; }
         return msg($('startMsg'), 'You have already completed this week’s challenge (' + d.week + '). See you next week!', 'info');
       }
       if (d.error) return msg($('startMsg'), d.error, 'err');
       state = {
         name: name, week: d.week, startedAt: Date.now(), minutes: d.minutes, idx: 0, answers: {},
-       return { id: q.id, q: q.q, opts: opts };
+        questions: shuffle(d.questions.slice()).map(function (q) {
           var opts = q.options.map(function (t, i) { return { letter: LETTERS[i], text: t }; }).filter(function (o) { return o.text !== ''; });
-          return { id: q.id, q: q.q, opts: opts };
+          return { id: q.id, q: q.q, opts: shuffle(opts) };
         })
       };
       save(); beginExam();
@@ -356,7 +348,6 @@
   };
   $('name').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('startBtn').click(); });
 
-  // ---------- exam ----------
   function beginExam() {
     var dots = $('dots'); dots.innerHTML = '';
     state.questions.forEach(function (q, i) {
@@ -384,7 +375,7 @@
       var on = state.answers[q.id] === o.letter;
       b.classList.toggle('sel', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
       b.onclick = function () {
-        if (state.answers[q.id] === o.letter) {   // tap again to remove the answer
+        if (state.answers[q.id] === o.letter) {
           delete state.answers[q.id]; save();
           b.classList.remove('sel'); b.setAttribute('aria-checked', 'false');
           refreshMeta(); return;
@@ -419,7 +410,6 @@
     if (state.idx < state.questions.length - 1) go(state.idx + 1); else openReview();
   };
 
-  // ---------- review ----------
   function openReview() {
     var n = state.questions.length, missing = [];
     var g = $('grid'); g.innerHTML = '';
@@ -440,7 +430,6 @@
   $('backBtn').onclick = function () { go(state.idx); };
   $('submitBtn').onclick = function () { submit(false); };
 
-  // ---------- timer ----------
   function runTimer() {
     clearInterval(tick);
     var end = state.startedAt + state.minutes * 60000;
@@ -454,7 +443,6 @@
     step(); tick = setInterval(step, 1000);
   }
 
-  // ---------- submit ----------
   function submit(auto) {
     if (submitting || !state) return;
     submitting = true; $('submitBtn').disabled = true;
@@ -475,8 +463,6 @@
       });
   }
 
-  // ---------- result ----------
-  var RKEY = 'gc_result_v2', cur = null;
   function saveResult(r) { try { localStorage.setItem(RKEY, JSON.stringify(r)); } catch (e) {} }
   function loadResult() { try { return JSON.parse(localStorage.getItem(RKEY) || 'null'); } catch (e) { return null; } }
   function clearResult() { try { localStorage.removeItem(RKEY); } catch (e) {} }
@@ -488,10 +474,9 @@
   }
 
   function showResult(res, quiet) {
-    cur = res;
     section('result');
     var p = res.percent, C = 339.29;
-    $('rWho').textContent = (res.name ? res.name + ' · ' : '') + 'Week ' + String(res.week).replace(/^w/i, '');
+    $('rWho').textContent = (res.name ? res.name + ' · ' : '') + 'Week ' + weekNo(res.week);
     $('stCorrect').textContent = res.score + '/' + res.total;
     $('stTime').textContent = fmt(res.secs || 0);
     $('scoreLine').textContent = res.score + ' of ' + res.total + ' correct';
@@ -511,7 +496,6 @@
     if (p >= 50 && !reduce && !quiet) confetti();
   }
 
-  // ---------- view answers ----------
   function prepReview(list) {
     var box = $('rvList'); box.textContent = '';
     $('rv').classList.add('hide'); $('rvBtn').textContent = 'View my answers';
@@ -537,13 +521,10 @@
   };
 
   $('otherBtn').onclick = function () {
-    clearResult(); cur = null; $('name').value = ''; $('startMsg').className = 'msg';
+    clearResult(); $('name').value = ''; $('startMsg').className = 'msg';
     section('start'); loadMeta();
   };
 
-
-   // ---------- confetti ----------
-  
   function confetti() {
     var cv = $('confetti'), ctx = cv.getContext('2d'), W, H;
     function size() { W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; } size();
@@ -567,7 +548,6 @@
 
   window.addEventListener('beforeunload', function (e) { if (state && !submitting) { e.preventDefault(); e.returnValue = ''; } });
 
-  // ---------- resume after refresh ----------
   var resumed = false;
   try {
     var saved = JSON.parse(sessionStorage.getItem(KEY) || 'null');
@@ -576,12 +556,11 @@
   if (!resumed) {
     var lastRes = loadResult();
     loadMeta().then(function (meta) {
-      // keep showing this student's result after refresh / reopening (same week only)
       if (lastRes && (!meta || meta.week === lastRes.week)) {
         showResult(lastRes, true);
-        if (API_URL.indexOf('PASTE_') !== 0 && lastRes.name) {   // refresh rank in the background
+        if (API_URL.indexOf('PASTE_') !== 0 && lastRes.name) {
           api(API_URL + '?action=exam&name=' + encodeURIComponent(lastRes.name)).then(function (d) {
-            if (d && d.already && d.result && cur && cur.name === lastRes.name) {
+            if (d && d.already && d.result) {
               d.result.name = lastRes.name; saveResult(d.result); showResult(d.result, true);
             }
           }).catch(function () {});
