@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12041f">
+<title>Verify Certificate | G-CATION</title>
+<script src="config.js"></script>
+<link rel="icon" href="https://gcation.vercel.app/assets/logo-mark.png">
+<style>
+  :root{--ink:#f6f1ff;--muted:#bfb2dc;--line:rgba(255,255,255,.14);--ok:#34d399;--gold:#e9c46a}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);
+    background:linear-gradient(160deg,#12041f,#1d0b36 55%,#3b1578) fixed}
+  .top{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);background:rgba(18,4,31,.55)}
+  .top img{width:32px;height:32px;border-radius:9px;background:#fff;padding:2px}
+  .top b{letter-spacing:.03em}
+  main{max-width:640px;margin:0 auto;padding:22px 16px 50px}
+  .card{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:22px;padding:22px;text-align:center}
+  .badge{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;font-weight:800;font-size:14px;
+    background:rgba(52,211,153,.16);border:1px solid rgba(52,211,153,.5);color:var(--ok)}
+  .badge.bad{background:rgba(248,113,113,.15);border-color:rgba(248,113,113,.5);color:#fecaca}
+  .lbl{margin:20px 0 4px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .name{font-size:clamp(28px,8vw,40px);font-weight:800;margin:0;color:var(--gold);line-height:1.15;word-break:break-word}
+  .val{font-size:18px;font-weight:700;margin:0}
+  .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:6px}
+  .imgwrap{margin-top:22px}
+  .imgwrap img{display:block;width:100%;height:auto;border-radius:14px;background:#fff;box-shadow:0 16px 40px -14px rgba(0,0,0,.7)}
+  .btn{display:block;margin-top:14px;padding:14px;border-radius:14px;text-decoration:none;font-weight:700;color:#fff;
+    background:linear-gradient(135deg,#7c3aed,#c026d3)}
+  .muted{color:var(--muted);font-size:14px;line-height:1.5}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="top"><img src="https://gcation.vercel.app/assets/logo-mark.png" alt="" onerror="this.style.display='none'"><b>G-CATION</b></div>
+<main>
+  <div id="loading" class="card"><p class="muted">Checking certificate…</p></div>
+
+  <div id="ok" class="card hide">
+    <span class="badge">&#10003; Verified certificate</span>
+    <p class="lbl">Issued to</p>
+    <h1 class="name" id="vName"></h1>
+    <p class="lbl">Issued by</p>
+    <p class="val">G-CATION</p>
+    <div class="meta">
+      <div><p class="lbl">Certificate</p><p class="val" id="vTitle"></p></div>
+      <div id="rankBox"><p class="lbl">Rank</p><p class="val" id="vRank"></p></div>
+      <div><p class="lbl">Date</p><p class="val" id="vDate"></p></div>
+    </div>
+    <div id="imgBox" class="imgwrap hide">
+      <a id="imgLink" target="_blank" rel="noopener"><img id="vImg" alt="Certificate"></a>
+      <a id="fullBtn" class="btn" target="_blank" rel="noopener">View full certificate</a>
+    </div>
+  </div>
+
+  <div id="bad" class="card hide">
+    <span class="badge bad">&#10007; Not found</span>
+    <p class="muted" style="margin-top:18px">We could not find this certificate. The QR code may be wrong or the certificate was not issued by G-CATION.</p>
+  </div>
+
+  <div id="err" class="card hide">
+    <span class="badge bad">Connection problem</span>
+    <p class="muted" style="margin-top:18px">Could not check right now. Please check your internet and reload the page.</p>
+  </div>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var API = window.GC_API_URL || '';
+  var id = new URLSearchParams(location.search).get('id') || '';
+  function show(n) { ['loading', 'ok', 'bad', 'err'].forEach(function (s) { $(s).classList.toggle('hide', s !== n); }); }
+  if (!id || !API) { show('bad'); return; }
+  fetch(API + '?action=verify&id=' + encodeURIComponent(id)).then(function (r) { return r.json(); }).then(function (d) {
+    if (!d.found) { show('bad'); return; }
+    $('vName').textContent = d.name;
+    $('vTitle').textContent = d.title || 'Certificate';
+    $('vDate').textContent = d.date || '-';
+    if (d.rank) { $('vRank').textContent = '#' + d.rank; } else { $('rankBox').classList.add('hide'); }
+    if (d.fileId && /^[\w-]+$/.test(d.fileId)) {
+      var big = 'https://drive.google.com/thumbnail?id=' + d.fileId + '&sz=w3000';
+      var img = $('vImg');
+      img.onerror = function () { img.onerror = null; img.src = 'https://lh3.googleusercontent.com/d/' + d.fileId; };
+      img.src = 'https://drive.google.com/thumbnail?id=' + d.fileId + '&sz=w1600';
+      $('imgLink').href = big; $('fullBtn').href = big;
+      $('imgBox').classList.remove('hide');
+    }
+    show('ok');
+  }).catch(function () { show('err'); });
+})();
+</script>
+</body>
+</html>
